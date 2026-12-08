@@ -13,7 +13,6 @@
       --surface: #ffffff;
       --primary: #0f172a;
       --accent: #f59e0b;
-      --accent-dark: #d97706;
       --success: #10b981;
       --success-bg: #ecfdf5;
       --danger: #ef4444;
@@ -277,7 +276,7 @@
     }
 
     video {
-      transform: scaleX(-1); /* Mirror untuk selfie natural */
+      transform: scaleX(-1);
     }
 
     #photoPreview {
@@ -337,6 +336,39 @@
     }
 
     .btn-submit:not(:disabled):active {
+      transform: scale(0.98);
+    }
+
+    /* Jalur Darurat Manual */
+    .emergency-wrap {
+      margin-top: 14px;
+      text-align: center;
+      padding: 12px;
+      border-radius: 12px;
+      background: #fffbeb;
+      border: 1px dashed #f59e0b;
+    }
+
+    .emergency-text {
+      font-size: 12px;
+      color: #92400e;
+      margin-bottom: 8px;
+      line-height: 1.45;
+    }
+
+    .btn-emergency {
+      background: #ffffff;
+      color: #b45309;
+      border: 1px solid #f59e0b;
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    .btn-emergency:active {
       transform: scale(0.98);
     }
 
@@ -413,7 +445,7 @@
       font-weight: 600;
     }
 
-    /* Alert Toast / Modal */
+    /* Modals */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -451,6 +483,22 @@
       color: var(--muted);
       line-height: 1.5;
       margin-bottom: 16px;
+    }
+
+    .modal-textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 13px;
+      margin-top: 6px;
+      resize: vertical;
+      min-height: 76px;
+      outline: none;
+    }
+
+    .modal-textarea:focus {
+      border-color: var(--primary);
     }
 
     .modal-btn {
@@ -540,6 +588,16 @@
     <button type="button" class="btn-submit" id="btnSubmit" onclick="kirimAbsensi()" disabled>
       KIRIM ABSENSI KEHADIRAN
     </button>
+
+    <!-- JALUR DARURAT ABSENSI MANUAL -->
+    <div class="emergency-wrap">
+      <p class="emergency-text">
+        HP error, GPS tidak terkunci, atau kendala teknis lainnya di lokasi acara?
+      </p>
+      <button type="button" class="btn-emergency" onclick="bukaModalDarurat()">
+        Ajukan Absensi Manual ke Mas Gendun (Gendun SH)
+      </button>
+    </div>
   </div>
 
   <!-- VIEW 2: REKAP KEHADIRAN HARI INI -->
@@ -566,7 +624,7 @@
   </div>
 </div>
 
-<!-- MODAL NOTIFIKASI -->
+<!-- MODAL NOTIFIKASI UTAMA -->
 <div class="modal-backdrop" id="modalBackdrop">
   <div class="modal-card">
     <div class="modal-icon" id="modalIcon">✅</div>
@@ -576,10 +634,39 @@
   </div>
 </div>
 
+<!-- MODAL DARURAT ABSENSI MANUAL (ABSEN FISIK KE MAS GENDUN) -->
+<div class="modal-backdrop" id="modalDarurat">
+  <div class="modal-card" style="text-align: left;">
+    <div style="text-align: center; margin-bottom: 10px;">
+      <div class="modal-icon" style="font-size: 32px; margin-bottom: 4px;">🆘</div>
+      <div class="modal-title">Absensi Manual (Mas Gendun)</div>
+      <p style="font-size: 12px; color: var(--muted); line-height: 1.45;">
+        Khusus kendala teknis di lokasi acara. Kirim alasan yang masuk akal via WA, lalu <strong>langsung menghadap Mas Gendun (Gendun SH)</strong> untuk tanda tangan pada <strong>Lembar Absensi Fisik</strong>.
+      </p>
+    </div>
+
+    <label style="font-size: 12px; font-weight: 700; display: block; margin-top: 8px;">Nama Lengkap Pengurus:</label>
+    <select id="daruratNama" class="select-input" style="margin-top: 4px; padding: 9px 10px; font-size: 13px;">
+      <option value="">-- Pilih Nama Anda --</option>
+    </select>
+
+    <label style="font-size: 12px; font-weight: 700; display: block; margin-top: 10px;">Alasan Kendala (Wajib Masuk Akal):</label>
+    <textarea id="daruratAlasan" class="modal-textarea" placeholder="Contoh: Kamera depan HP rusak / sinyal GPS tidak terbaca meski sudah di Multi Purpose Building..."></textarea>
+    <p id="daruratError" style="color: #dc2626; font-size: 11.5px; font-weight: 600; margin-top: 6px; display: none;"></p>
+
+    <div style="display: flex; gap: 8px; margin-top: 14px;">
+      <button type="button" class="btn-cam secondary" onclick="tutupModalDarurat()">Batal</button>
+      <button type="button" class="btn-cam" style="background: #16a34a;" onclick="kirimWaGendun()">Hubungi WA Mas Gendun</button>
+    </div>
+  </div>
+</div>
+
 <script>
   // =========================================================================
-  // KONFIGURASI TERKUNCI (TERHUBUNG KE APPS SCRIPT ANDA)
+  // KONFIGURASI UTAMA (GANTI NOMOR WA MAS GENDUN DI BARIS PERTAMA DI BAWAH)
   // =========================================================================
+  const NOMOR_WA_GENDUN = "6287840936784"; // <-- Ganti dengan nomor WA Mas Gendun (awalan 62)
+
   const API_URL = "https://script.google.com/macros/s/AKfycbxU6GCqU3UUZz12yAYHIzb95cnsYZIruRcmmHbu9binI3oMDfWnBffk7FENI5mn_1KS/exec";
   const SECRET_TOKEN = "CHORUM_FM_2026_SEC_KEY_913";
 
@@ -713,7 +800,7 @@
   }
 
   // =========================================================================
-  // VALIDASI GPS & GEOFENCING (65 METER)
+  // VALIDASI GPS & GEOFENCING (65 METER) + PANDUAN IZIN PRIVASI
   // =========================================================================
   function cekLokasiGPS() {
     const box = document.getElementById("gpsStatusBox");
@@ -752,7 +839,21 @@
       (err) => {
         state.gpsValid = false;
         box.className = "status-box err";
-        box.innerHTML = `<strong>Gagal Mengakses Lokasi:</strong> Pastikan izin Lokasi/GPS di browser HP diaktifkan, lalu klik <em>Refresh GPS</em>.`;
+        if (err.code === 1) {
+          box.innerHTML = `
+            <strong>Izin Lokasi Ditolak Browser!</strong><br>
+            Aktifkan izin GPS terlebih dahulu agar bisa absen:
+            <ul style="margin: 6px 0 6px 18px; padding: 0; font-size: 12px; line-height: 1.45;">
+              <li><strong>iPhone (Safari/Chrome):</strong> Buka <em>Pengaturan → Privasi &amp; Keamanan → Layanan Lokasi → Situs Web Safari / Chrome</em>, centang <strong>Saat Menggunakan App</strong> &amp; nyalakan <strong>Lokasi Tepat</strong>.</li>
+              <li><strong>Android (Chrome):</strong> Ketuk ikon <strong>gembok/pengaturan</strong> di sebelah alamat web atas → <em>Izin → Lokasi → Izinkan</em>.</li>
+            </ul>
+            Setelah dicentang, tekan tombol <strong>Refresh GPS</strong> di kanan atas kotak ini.
+          `;
+        } else {
+          box.innerHTML = `
+            <strong>Sinyal GPS Belum Terkunci:</strong> Pastikan GPS perangkat menyala, geser sejenak ke dekat pintu/area terbuka, lalu tekan <strong>Refresh GPS</strong>.
+          `;
+        }
         validasiTombolKirim();
       },
       { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
@@ -841,7 +942,6 @@
       return;
     }
 
-    // Resize proporsional lebar maksimal 540px agar ukuran file ~45-70 KB
     const maxWidth = 540;
     const scale = maxWidth / video.videoWidth;
     const targetW = maxWidth;
@@ -851,10 +951,9 @@
     canvas.height = targetH;
     const ctx = canvas.getContext("2d");
 
-    // Gambar frame video (un-mirror agar tulisan di belakang tidak terbalik)
     ctx.drawImage(video, 0, 0, targetW, targetH);
 
-    // Tambahkan watermark stempel waktu & jarak di bagian bawah foto
+    // Watermark stempel waktu & jarak di bagian bawah foto
     const nowStr = new Date().toLocaleString("id-ID", { timeZone: "Asia/Jakarta" });
     const namaTerpilih = document.getElementById("selectNama").value || "Pengurus CHORUM";
     ctx.fillStyle = "rgba(15, 23, 42, 0.72)";
@@ -866,7 +965,6 @@
     ctx.font = "12px sans-serif";
     ctx.fillText(`${nowStr} WIB | Jarak: ${state.jarakMeter ?? "-"}m`, 12, targetH - 13);
 
-    // Kompresi JPEG kualitas 0.55
     state.photoBase64 = canvas.toDataURL("image/jpeg", 0.55);
 
     preview.src = state.photoBase64;
@@ -929,7 +1027,6 @@
       const result = await res.json();
 
       if (result.status === "ok") {
-        // Kunci nama pengurus di perangkat ini untuk hari berikutnya
         localStorage.setItem("chorum_bound_nama", nama);
         state.boundNama = nama;
 
@@ -949,6 +1046,63 @@
       btn.textContent = "KIRIM ABSENSI KEHADIRAN";
       validasiTombolKirim();
     }
+  }
+
+  // =========================================================================
+  // JALUR DARURAT ABSENSI MANUAL (TANDA TANGAN FISIK KE MAS GENDUN)
+  // =========================================================================
+  function bukaModalDarurat() {
+    const selectDarurat = document.getElementById("daruratNama");
+    const namaUtama = document.getElementById("selectNama").value;
+    const errBox = document.getElementById("daruratError");
+
+    errBox.style.display = "none";
+    selectDarurat.innerHTML = `<option value="">-- Pilih Nama Anda --</option>`;
+
+    state.pengurusData.forEach(item => {
+      const opt = document.createElement("option");
+      opt.value = item.nama;
+      opt.textContent = item.nama;
+      if (item.nama === namaUtama) opt.selected = true;
+      selectDarurat.appendChild(opt);
+    });
+
+    document.getElementById("modalDarurat").style.display = "flex";
+  }
+
+  function tutupModalDarurat() {
+    document.getElementById("modalDarurat").style.display = "none";
+  }
+
+  function kirimWaGendun() {
+    const nama = document.getElementById("daruratNama").value.trim();
+    const alasan = document.getElementById("daruratAlasan").value.trim();
+    const errBox = document.getElementById("daruratError");
+
+    if (!nama) {
+      errBox.textContent = "Pilih nama lengkap Anda terlebih dahulu.";
+      errBox.style.display = "block";
+      return;
+    }
+
+    if (alasan.length < 10) {
+      errBox.textContent = "Tuliskan alasan kendala yang jelas dan masuk akal (minimal 10 karakter).";
+      errBox.style.display = "block";
+      return;
+    }
+
+    errBox.style.display = "none";
+    const waktuSekarang = document.getElementById("liveClock").textContent;
+    const teksWa =
+      `Halo Mas Gendun (Gendun SH), izin mengajukan *Absensi Manual* untuk acara *CHORUM X FANTASTIC MARKET*.\n\n` +
+      `• *Nama:* ${nama}\n` +
+      `• *Waktu Pengajuan:* ${waktuSekarang}\n` +
+      `• *Alasan Kendala:* ${alasan}\n\n` +
+      `Saya segera menghadap Mas Gendun di lokasi acara untuk tanda tangan pada Lembar Absensi Fisik. Terima kasih Mas.`;
+
+    const urlWa = `https://wa.me/${NOMOR_WA_GENDUN}?text=${encodeURIComponent(teksWa)}`;
+    tutupModalDarurat();
+    window.open(urlWa, "_blank");
   }
 
   // =========================================================================
